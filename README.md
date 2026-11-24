@@ -6,7 +6,7 @@ menyediakan model tersebut sebagai API menggunakan **FastAPI**.
 
 ## Anggota Kelompok
 
-- [I Gust Bagus Narendratanaya Wiweka]      - [2405551007]
+- [I Gusti Bagus Narendratanaya Wiweka]      - [2405551007]
 - [I Gde Made Fajar Harry Putra Utama]      - [2405551025]
 - [Anak Agung Ngurah Figo Laksmana Saputra] - [2405551056]
 
