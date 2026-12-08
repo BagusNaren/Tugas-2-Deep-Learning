@@ -101,7 +101,7 @@ Perbandingan dengan eksperimen lain yang dievaluasi pada notebook (`REGULIZE_LSN
 
 ## Bobot Model
 
-Unduh `best.pth`: [ISI LINK GOOGLE DRIVE]
+Unduh `best.pth`: https://drive.google.com/file/d/1JlzcXhNQkDekmaGmfXPKoonu_7VXujHU/view?usp=sharing
 
 Letakkan file tersebut di folder yang sama dengan `api.py`.
 
