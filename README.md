@@ -25,7 +25,7 @@ menyediakan model tersebut sebagai API menggunakan **FastAPI**.
 
 ## Dataset
 
-Dataset: *Image Dataset of Ten Durian Diseases Captured* https://data.mendeley.com/datasets/mhjwyb5p48/1.
+Dataset: *Durian Leaf Disease Dataset (DurianLDD)* https://www.kaggle.com/datasets/cthng123/durian-leaf-disease-dataset
 Dari 10 kelas asli, proyek ini memakai 6 kelas. Untuk kelas `stem_blight`
 dilakukan re-split (pembuangan duplikat dan pembagian ulang train/val/test)
 agar distribusi antar split lebih seimbang. Seluruh gambar diubah ukurannya
