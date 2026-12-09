@@ -11,12 +11,11 @@ MODEL_PATH = "best.pth"
 
 # Urutan sama dengan train_ds.classes di notebook (urut abjad nama folder)
 CLASS_NAMES = [
-    "anthracnose_disease",   # 0
-    "canker_disease",        # 1
-    "mealybug_infestation",  # 2
-    "pink_disease",          # 3
-    "stem_blight",           # 4
-    "yellow_leaf",           # 5
+    "ALGAL_LEAF_SPOT",        # 0
+    "ALLOCARIDARA_ATTACK",    # 1
+    "HEALTHY_LEAF",           # 2
+    "LEAF_BLIGHT",            # 3
+    "PHOMOPSIS_LEAF_SPOT",    # 4
 ]
 # =========================================================
 
