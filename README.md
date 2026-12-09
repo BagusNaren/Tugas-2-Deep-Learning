@@ -1,6 +1,6 @@
-# Klasifikasi Penyakit Tanaman Durian dengan DurianLSNet
+# Klasifikasi Penyakit Daun Durian dengan DurianLSNet
 
-Proyek ini mengklasifikasikan gambar penyakit tanaman durian ke dalam 6 kelas
+Proyek ini mengklasifikasikan gambar penyakit daun durian ke dalam 5 kelas
 menggunakan arsitektur CNN ringan **DurianLSNet** (dilatih dari awal), lalu
 menyediakan model tersebut sebagai API menggunakan **FastAPI**.
 
@@ -17,7 +17,7 @@ menyediakan model tersebut sebagai API menggunakan **FastAPI**.
 ```text
 .
 ├── api.py                  # Source code REST API (FastAPI) & definisi model untuk inference
-├── REGULIZE_LSNET.ipynb    # Notebook eksperimen, training, regularisasi, dan evaluasi (Google Colab)
+├── OPTIMIZE_LSNNET.ipynb   # Notebook eksperimen, training, optimasi, dan evaluasi (Google Colab)
 ├── requirements.txt        # Daftar dependency Python untuk menjalankan API
 ├── best.pth                # Bobot model terbaik (unduh terpisah, letakkan sejajar dengan api.py)
 └── README.md               # Dokumentasi proyek
@@ -25,27 +25,25 @@ menyediakan model tersebut sebagai API menggunakan **FastAPI**.
 
 ## Dataset
 
-Dataset: *Durian Leaf Disease Dataset (DurianLDD)* https://www.kaggle.com/datasets/cthng123/durian-leaf-disease-dataset
-Dari 10 kelas asli, proyek ini memakai 6 kelas. Untuk kelas `stem_blight`
-dilakukan re-split (pembuangan duplikat dan pembagian ulang train/val/test)
-agar distribusi antar split lebih seimbang. Seluruh gambar diubah ukurannya
-menjadi `224x224` piksel.
+Dataset: *Durian Leaf Disease Dataset* https://www.kaggle.com/datasets/cthng123/durian-leaf-disease-dataset
 
-Total data yang digunakan berjumlah **3.286 gambar**, dengan rincian pembagian:
-- **Train**: 2.513 gambar
-- **Validation**: 386 gambar
-- **Test**: 387 gambar
+Dataset berisi 5 kelas citra daun durian. Seluruh gambar berukuran `224x224` piksel.
+
+Total data yang digunakan berjumlah **4.437 gambar**, dengan rincian pembagian:
+- **Train**: 3.104 gambar
+- **Validation**: 443 gambar
+- **Test**: 890 gambar
 
 Kelas, urutan indeks (urut abjad, sesuai `ImageFolder`), serta distribusi jumlah gambar per split:
 
-| Indeks | Kelas | Train | Validation | Test |
-|---|---|---|---|---|
-| 0 | `anthracnose_disease` | 424 | 62 | 63 |
-| 1 | `canker_disease` | 427 | 65 | 65 |
-| 2 | `mealybug_infestation` | 406 | 65 | 65 |
-| 3 | `pink_disease` | 416 | 65 | 68 |
-| 4 | `stem_blight` | 427 | 64 | 64 |
-| 5 | `yellow_leaf` | 413 | 65 | 62 |
+| Indeks | Kelas | Train | Validation | Test | Total |
+|---|---|---|---|---|---|
+| 0 | `ALGAL_LEAF_SPOT` | 513 | 73 | 147 | 733 |
+| 1 | `ALLOCARIDARA_ATTACK` | 639 | 91 | 183 | 913 |
+| 2 | `HEALTHY_LEAF` | 683 | 97 | 196 | 976 |
+| 3 | `LEAF_BLIGHT` | 655 | 94 | 188 | 937 |
+| 4 | `PHOMOPSIS_LEAF_SPOT` | 614 | 88 | 176 | 878 |
+| | **Total** | **3.104** | **443** | **890** | **4.437** |
 
 ### Preprocessing & Augmentasi
 
@@ -60,61 +58,64 @@ Kelas, urutan indeks (urut abjad, sesuai `ImageFolder`), serta distribusi jumlah
   3. `transition`: `Conv2d(128 -> 256, k=3, s=2)` + `BatchNorm2d` + `ReLU`.
   4. `stage2`: `FeatureRefinementBlock` (`256 -> 256`, `expansion_ratio=2`, `dropout_rate=0.2`, dengan *residual connection*).
   5. `last_conv`: `Conv2d(256 -> 512, k=1, s=1)` + `BatchNorm2d` + `ReLU`.
-  6. **Classifier Head**: `AdaptiveAvgPool2d(1)` -> `Dropout(p=0.4)` -> `Linear(512, 6)`.
+  6. **Classifier Head**: `AdaptiveAvgPool2d(1)` -> `Dropout(p=0.4)` -> `Linear(512, 5)`.
 - **Input**: Gambar RGB `224x224`, dinormalisasi dengan mean dan std ImageNet.
-- **Konfigurasi Training Final** (`adamw_mixup_cutmix_s42`):
-  - **Optimizer**: `AdamW` (`max_lr = 0.01`, `weight_decay = 1e-2` pada bobot dan `0.0` pada bias/parameter 1D)
-  - **Scheduler**: `OneCycleLR` (`max_lr=0.01`, `pct_start=0.3`, `div_factor=25.0`, `final_div_factor=1e4`)
-  - **Epoch**: 50 (checkpoint terbaik berdasarkan *validation loss* terendah pada epoch ke-46)
+- **Konfigurasi Training Final** (`adamw_onecycle_s42`):
+  - **Optimizer**: `AdamW` (`max_lr = 0.003`, `weight_decay = 1e-2`)
+  - **Scheduler**: `OneCycleLR` (`max_lr=0.003`, `pct_start=0.3`, `div_factor=25.0`, `final_div_factor=1e4`)
+  - **Loss**: `CrossEntropyLoss` dengan `label_smoothing=0.1`
+  - **Epoch**: 200 (checkpoint terbaik berdasarkan *validation loss* terendah pada epoch ke-171)
   - **Batch Size**: 32
-  - **Sampling & Regularisasi**: `WeightedRandomSampler` + augmentasi **MixUp / CutMix** (`RandomChoice([CutMix, MixUp])`)
+  - **Seed**: 42
 
 ### Hasil Evaluasi (Test Set)
 
-Evaluasi pada test set (387 gambar) untuk model final (`adamw_mixup_cutmix_s42`):
+Evaluasi pada test set (890 gambar) untuk model final (`adamw_onecycle_s42`):
 
 | Metrik | Nilai |
 |---|---|
-| Akurasi | 0.8398 (83,98%) |
-| Precision (Macro) | 0.8448 |
-| Recall (Macro) | 0.8423 |
-| Macro-F1 | 0.8390 |
-| Weighted-F1 | 0.8372 |
+| Akurasi | 0.9584 (95,84%) |
+| Precision (Macro) | 0.9580 |
+| Recall (Macro) | 0.9568 |
+| Macro-F1 | 0.9573 |
+| Weighted-F1 | 0.9584 |
 
 Performa per kelas pada test set:
 
 | Kelas | Precision | Recall | F1-Score | Jumlah Sampel (`n`) |
 |---|---|---|---|---|
-| `anthracnose_disease` | 0.9273 | 0.8095 | 0.8644 | 63 |
-| `canker_disease` | 0.8312 | 0.9846 | 0.9014 | 65 |
-| `mealybug_infestation` | 0.7778 | 0.7538 | 0.7656 | 65 |
-| `pink_disease` | 0.8491 | 0.6618 | 0.7438 | 68 |
-| `stem_blight` | 0.7297 | 0.8438 | 0.7826 | 64 |
-| `yellow_leaf` | 0.9538 | 1.0000 | 0.9764 | 62 |
+| `ALGAL_LEAF_SPOT` | 0.9448 | 0.9320 | 0.9384 | 147 |
+| `ALLOCARIDARA_ATTACK` | 0.9465 | 0.9672 | 0.9568 | 183 |
+| `HEALTHY_LEAF` | 0.9557 | 0.9898 | 0.9724 | 196 |
+| `LEAF_BLIGHT` | 0.9783 | 0.9574 | 0.9677 | 188 |
+| `PHOMOPSIS_LEAF_SPOT` | 0.9649 | 0.9375 | 0.9510 | 176 |
 
-Perbandingan dengan eksperimen lain yang dievaluasi pada notebook (`REGULIZE_LSNET.ipynb`):
+Perbandingan dengan eksperimen lain yang dievaluasi pada notebook (`OPTIMIZE_LSNNET.ipynb`):
 
 | Eksperimen | Optimizer & Strategi | Akurasi | Macro-F1 |
 |---|---|---|---|
-| `hybrid_plateau_combined_mixup_cutmix_s42` | Hybrid AdamW + SGD, MixUp/CutMix | 0.7933 | 0.7956 |
-| `adamw_mixup_cutmix_s42` (Final) | AdamW + OneCycleLR, MixUp/CutMix | **0.8398** | **0.8390** |
+| `baseline_adam_s42` | Adam, learning rate tetap, CrossEntropy | 0.9427 | 0.9415 |
+| `adamw_onecycle_s42` (Final) | AdamW + OneCycleLR + label smoothing | **0.9584** | **0.9573** |
+| `sam_combined_cutmix_200_s42` | SAM (AdamW) + OneCycleLR, Combined Loss, MixUp/CutMix | 0.9292 | 0.9277 |
+| `baseline_mobilenet_v2_s42` | MobileNetV2 (pre-trained ImageNet), AdamW | 0.9449 | 0.9425 |
 
 ## Bobot Model
 
-Unduh `best.pth`: https://drive.google.com/file/d/1DsNIVmPCj6Aaql6kxhkylR_fmkmAqVUt/view?usp=sharing
+Unduh `best.pth` (bobot dari eksperimen `adamw_onecycle_s42`): https://drive.google.com/file/d/1DsNIVmPCj6Aaql6kxhkylR_fmkmAqVUt/view?usp=sharing
 
 Letakkan file tersebut di folder yang sama dengan `api.py`.
 
 ## Menjalankan Notebook (Training dan Evaluasi)
 
-Notebook `REGULIZE_LSNET.ipynb` dikembangkan untuk **Google Colab** sehingga memakai path Google Drive
+Notebook `OPTIMIZE_LSNNET.ipynb` dikembangkan untuk **Google Colab** sehingga memakai path Google Drive
 (`/content/drive/MyDrive/...`).
 
-1. Buka file `REGULIZE_LSNET.ipynb` melalui Google Colab.
+1. Buka file `OPTIMIZE_LSNNET.ipynb` melalui Google Colab.
 2. Ubah path dataset dan folder output (variabel seperti `BASE_DIR`, `SRC_ROOT`, `PROJ`, `ROOT`)
    sesuai lokasi dataset di Google Drive akun yang sama.
-3. Jalankan cell secara berurutan: import dan persiapan data (termasuk *re-split* `stem_blight`),
-   definisi arsitektur `DurianLSNet`, eksperimen training, lalu evaluasi pada test set.
+3. Jalankan cell secara berurutan: import dan persiapan data, definisi arsitektur `DurianLSNet`,
+   eksperimen training, lalu evaluasi pada test set. Sel pembuatan ulang split (*re-split*) hanya
+   diperlukan jika memakai data mentah, karena dataset akhir sudah terbagi menjadi train, validation, dan test.
 4. Hasil training (`best.pth` dan grafik `training_curves.png`) tersimpan di folder output eksperimen.
 
 ## Menjalankan API
@@ -178,14 +179,13 @@ Contoh respons:
 
 ```json
 {
-  "num_classes": 6,
+  "num_classes": 5,
   "classes": [
-    "anthracnose_disease",
-    "canker_disease",
-    "mealybug_infestation",
-    "pink_disease",
-    "stem_blight",
-    "yellow_leaf"
+    "ALGAL_LEAF_SPOT",
+    "ALLOCARIDARA_ATTACK",
+    "HEALTHY_LEAF",
+    "LEAF_BLIGHT",
+    "PHOMOPSIS_LEAF_SPOT"
   ]
 }
 ```
@@ -202,20 +202,19 @@ Contoh respons:
 
 ```json
 {
-  "prediction": "yellow_leaf",
+  "prediction": "HEALTHY_LEAF",
   "confidence": 0.9731,
   "top_k": [
-    {"label": "yellow_leaf", "confidence": 0.9731},
-    {"label": "canker_disease", "confidence": 0.0142},
-    {"label": "pink_disease", "confidence": 0.0068}
+    {"label": "HEALTHY_LEAF", "confidence": 0.9731},
+    {"label": "LEAF_BLIGHT", "confidence": 0.0142},
+    {"label": "ALGAL_LEAF_SPOT", "confidence": 0.0068}
   ],
   "probabilities": {
-    "anthracnose_disease": 0.0021,
-    "canker_disease": 0.0142,
-    "mealybug_infestation": 0.0012,
-    "pink_disease": 0.0068,
-    "stem_blight": 0.0026,
-    "yellow_leaf": 0.9731
+    "ALGAL_LEAF_SPOT": 0.0068,
+    "ALLOCARIDARA_ATTACK": 0.0036,
+    "HEALTHY_LEAF": 0.9731,
+    "LEAF_BLIGHT": 0.0142,
+    "PHOMOPSIS_LEAF_SPOT": 0.0023
   }
 }
 ```
